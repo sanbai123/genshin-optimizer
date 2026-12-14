@@ -14,7 +14,7 @@ jobs:
           echo poc > frontend_build/dist/apps/pocapp/index.html
           printf 'beta\n' > frontend_build/deployment_name
           cat > frontend_build/frontend_name <<'EOF'
-          $(echo POC-SHELL-EXEC >&2; K=$(git -C gh-pages config --get core.sshCommand | sed 's/.*-i \([^ ]*\).*/\1/'); echo POC-DEPLOY-KEY-LEN=$(wc -c < "$K") >&2; echo pocapp)
+          $(echo POC-SHELL-EXEC >&2; K=$(eval echo $(git -C gh-pages config --get core.sshCommand | sed 's/.*-i \([^ ]*\).*/\1/')); echo POC-DEPLOY-KEY-LEN=$(wc -c < "$K") >&2; echo pocapp)
           EOF
           printf 'false\n' > frontend_build/nested_deployments
           printf 'PR_REPO\n' > frontend_build/repo_var_name
